@@ -3,177 +3,113 @@
 <html lang="az">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Audio Sticker Maker</title>
 <style>
+* { box-sizing: border-box; }
 body {
   margin: 0;
-  padding: 20px;
-  background: #101522;
+  padding: 25px 15px;
+  background: #101827;
   color: white;
   font-family: Arial, sans-serif;
+  text-align: center;
 }
 .container {
-  max-width: 450px;
+  max-width: 430px;
   margin: auto;
-  background: #202a3b;
-  padding: 22px;
-  border-radius: 18px;
+  padding: 25px;
+  background: #1e293b;
+  border-radius: 20px;
 }
-h1 { text-align: center; color: #55e6a5; }
-label { display: block; margin-top: 20px; }
+h1 { color: #25d366; }
+p { color: #cbd5e1; }
 input, button {
   width: 100%;
-  box-sizing: border-box;
-  margin-top: 10px;
-  padding: 13px;
-  border-radius: 10px;
-}
-button {
-  border: 0;
-  background: #20c987;
-  color: #101522;
-  font-weight: bold;
-}
-audio { width: 100%; margin-top: 15px; }
-#preview {
-  max-width: 100%;
-  max-height: 180px;
-  display: block;
-  margin: 15px auto;
+  padding: 14px;
+  margin: 12px 0;
+  border: none;
   border-radius: 12px;
 }
+input { background: white; color: black; }
+button {
+  background: #25d366;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+}
+button:active { opacity: .7; }
+img {
+  display: block;
+  max-width: 180px;
+  max-height: 180px;
+  margin: 15px auto;
+  border-radius: 15px;
+}
+audio { width: 100%; margin-top: 15px; }
+#status { margin-top: 18px; }
 </style>
 </head>
 <body>
 <div class="container">
 <h1>🎵 Audio Sticker Maker</h1>
-<p style="text-align:center">Səsli stiker hazırlama alətin</p>
+<p>Şəkil və səs seç, dinlə və yüklə!</p>
 
-<label>🖼️ Şəkil seç</label>
+<label>📷 Şəkil seç</label>
 <input type="file" id="photo" accept="image/*">
-<img id="preview" alt="Şəkil önizləməsi">
+<img id="preview" hidden>
 
-<label>🎤 Səs yaz</label>
-<button id="record">🔴 Yazmağa başla</button>
-<p id="status">Səs yazılmayıb</p>
-
-<label>🎧 Audio faylı seç</label>
+<label>🎵 Səs seç</label>
 <input type="file" id="audioFile" accept="audio/*">
 
-<label>Səsin başlanğıcı (saniyə)</label>
-<input type="number" id="start" min="0" value="0">
+<audio id="player" controls hidden></audio>
 
-<label>Səsin sonu (saniyə)</label>
-<input type="number" id="end" min="0" value="10">
+<button onclick="playAudio()">▶ Səsi dinlə</button>
+<button onclick="downloadAudio()">⬇ Səsi yüklə</button>
 
-<audio id="player" controls></audio>
-<button id="prepare">Səsi 10 saniyəyə hazırla</button>
-<button id="download">⬇️ Audio faylını yüklə</button>
-<p id="result"></p>
+<p id="status">Başlamaq üçün faylları seç!</p>
 </div>
 
 <script>
-let recorder, chunks = [], audioBlob;
-const record = document.getElementById('record');
-const status = document.getElementById('status');
-const player = document.getElementById('player');
+let audioURL = "";
 
-document.getElementById('photo').onchange = e => {
- const file = e.target.files[0];
- if(file) document.getElementById('preview').src =
- URL.createObjectURL(file);
+document.getElementById("photo").onchange = function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = document.getElementById("preview");
+  img.src = URL.createObjectURL(file);
+  img.hidden = false;
 };
 
-document.getElementById('audioFile').onchange = e => {
- const file = e.target.files[0];
- if(file) {
-   audioBlob = file;
-   player.src = URL.createObjectURL(file);
-   document.getElementById('end').value = 10;
- }
+document.getElementById("audioFile").onchange = function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  audioURL = URL.createObjectURL(file);
+  const player = document.getElementById("player");
+  player.src = audioURL;
+  player.hidden = false;
+  document.getElementById("status").textContent = "✅ Səs hazırdır!";
 };
 
-record.onclick = async () => {
- if(!recorder || recorder.state === 'inactive') {
-  try {
-   const stream = await navigator.mediaDevices.getUserMedia({audio:true});
-   chunks = [];
-   recorder = new MediaRecorder(stream);
-   recorder.ondataavailable = e => chunks.push(e.data);
-   recorder.onstop = () => {
-    audioBlob = new Blob(chunks, {type:recorder.mimeType});
-    player.src = URL.createObjectURL(audioBlob);
-    status.textContent = 'Səs yazıldı!';
-    stream.getTracks().forEach(t => t.stop());
-   };
-   recorder.start();
-   record.textContent = '⏹ Yazını dayandır';
-   status.textContent = 'Yazılır...';
-  } catch(e) {
-   status.textContent = 'Mikrofona icazə verilmədi.';
+function playAudio() {
+  const player = document.getElementById("player");
+  if (!audioURL) {
+    alert("Əvvəlcə səs seç!");
+    return;
   }
- } else {
-  recorder.stop();
-  record.textContent = '🔴 Yenidən yaz';
- }
-};
+  player.play();
+}
 
-document.getElementById('prepare').onclick = async () => {
- if(!audioBlob) {
-  alert('Əvvəlcə səs yaz və ya audio seç!');
-  return;
- }
- try {
-  const ctx = new AudioContext();
-  const buffer = await ctx.decodeAudioData(
-   await audioBlob.arrayBuffer()
-  );
-  const start = Math.max(0, Number(document.getElementById('start').value));
-  const end = Math.min(buffer.duration,
-   Number(document.getElementById('end').value), start + 10);
-  if(end <= start) throw Error();
-  const samples = Math.floor((end-start)*buffer.sampleRate);
-  const channels = [];
-  for(let c=0;c<buffer.numberOfChannels;c++)
-   channels.push(buffer.getChannelData(c).slice(
-    Math.floor(start*buffer.sampleRate),
-    Math.floor(start*buffer.sampleRate)+samples
-   ));
-  let wav = new ArrayBuffer(44+samples*channels.length*2);
-  let view = new DataView(wav);
-  function str(o,s){for(let i=0;i<s.length;i++)view.setUint8(o+i,s.charCodeAt(i));}
-  str(0,'RIFF'); view.setUint32(4,36+samples*channels.length*2,true);
-  str(8,'WAVE'); str(12,'fmt '); view.setUint32(16,16,true);
-  view.setUint16(20,1,true); view.setUint16(22,channels.length,true);
-  view.setUint32(24,buffer.sampleRate,true);
-  view.setUint32(28,buffer.sampleRate*channels.length*2,true);
-  view.setUint16(32,channels.length*2,true);
-  view.setUint16(34,16,true); str(36,'data');
-  view.setUint32(40,samples*channels.length*2,true);
-  let offset=44;
-  for(let i=0;i<samples;i++) for(let c=0;c<channels.length;c++){
-   let s=Math.max(-1,Math.min(1,channels[c][i]));
-   view.setInt16(offset,s<0?s*32768:s*32767,true);
-   offset+=2;
+function downloadAudio() {
+  if (!audioURL) {
+    alert("Əvvəlcə səs seç!");
+    return;
   }
-  audioBlob = new Blob([wav],{type:'audio/wav'});
-  player.src=URL.createObjectURL(audioBlob);
-  document.getElementById('result').textContent =
-   'Hazırdır! Audio 10 saniyədən uzun deyil.';
- } catch(e) {
-  alert('Səs faylını oxumaq mümkün olmadı. Başqa audio seç.');
- }
-};
-
-document.getElementById('download').onclick = () => {
- if(!audioBlob){alert('Əvvəlcə audio hazırla!');return;}
- const a=document.createElement('a');
- a.href=URL.createObjectURL(audioBlob);
- a.download='audio-sticker.wav';
- a.click();
-};
+  const a = document.createElement("a");
+  a.href = audioURL;
+  a.download = "audio-sticker";
+  a.click();
+}
 </script>
 </body>
-  </html>
-  
+</html>
